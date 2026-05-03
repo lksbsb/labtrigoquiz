@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrigoLab: Desafío Contrarreloj</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                        mono: ['Space Mono', 'monospace'],
+                    },
+                    colors: {
+                        dark: {
+                            bg: '#0f172a',
+                            card: '#1e293b',
+                            border: '#334155',
+                            hover: '#334155'
+                        },
+                        accent: {
+                            cyan: '#06b6d4',
+                            emerald: '#10b981',
+                            rose: '#f43f5e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body { 
+            background-color: #0f172a; 
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .option-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid #334155;
+        }
+
+        .option-card:hover {
+            transform: scale(1.02);
+            border-color: #06b6d4;
+            background-color: rgba(6, 182, 212, 0.1);
+        }
+
+        .option-card.selected {
+            border-color: #06b6d4;
+            background-color: rgba(6, 182, 212, 0.2);
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.3);
+        }
+
+        .pulse-text {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s ease-out forwards;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header -->
+    <header class="p-6 border-b border-dark-border bg-dark-bg/80 sticky top-0 z-10 backdrop-blur-md">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <i data-lucide="zap" class="text-accent-cyan w-8 h-8"></i>
+                <h1 class="text-2xl font-extrabold tracking-wider text-white">TRIGO<span class="text-accent-cyan">LAB</span></h1>
+            </div>
+            <div id="timer-display" class="hidden items-center gap-2 font-mono text-xl font-bold text-accent-cyan bg-dark-card px-4 py-2 rounded-lg border border-dark-border shadow-lg">
+                <i data-lucide="timer" class="w-5 h-5"></i>
+                <span id="time-text">00:00</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        
+        <div class="w-full max-w-4xl">
+            
+            <!-- START SCREEN -->
+            <div id="start-screen" class="glass-card rounded-2xl p-10 text-center slide-in">
+                <div class="inline-block p-4 bg-dark-card rounded-full border border-dark-border mb-6 shadow-[0_0_30px_rgba(6,182,212,0.3)]">
+                    <i data-lucide="swords" class="w-16 h-16 text-accent-cyan"></i>
+                </div>
+                <h2 class="text-4xl font-extrabold mb-4 text-white">Desafío Contrarreloj</h2>
+                <p class="text-slate-400 text-lg mb-8 max-w-2xl mx-auto">
+                    Demuestra tu destreza en trigonometría. Tienes 5 preguntas de aplicación práctica. El reloj está corriendo y no hay retroalimentación hasta el final. ¿Estás listo?
+                </p>
+                <button onclick="startChallenge()" class="bg-accent-cyan hover:bg-cyan-400 text-slate-900 font-bold text-xl py-4 px-12 rounded-full transition-all transform hover:scale-105 shadow-[0_0_20px_rgba(6,182,212,0.4)]">
+                    COMENZAR DESAFÍO
+                </button>
+            </div>
+
+            <!-- QUIZ SCREEN -->
+            <div id="quiz-screen" class="hidden glass-card rounded-2xl p-8 relative overflow-hidden">
+                <!-- Progress Line -->
+                <div class="absolute top-0 left-0 w-full h-1 bg-dark-border">
+                    <div id="progress-bar" class="h-full bg-accent-cyan transition-all duration-300" style="width: 20%;"></div>
+                </div>
+
+                <div class="flex justify-between items-center mb-8 mt-2">
+                    <span id="question-counter" class="text-slate-400 font-mono font-bold tracking-widest">PREGUNTA 1/5</span>
+                </div>
+
+                <h3 id="question-text" class="text-2xl font-bold text-white mb-8 leading-relaxed"></h3>
+
+                <!-- Options Grid -->
+                <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                    <!-- Injected via JS -->
+                </div>
+
+                <div class="flex justify-between items-center">
+                    <p class="text-sm text-slate-500 italic flex items-center gap-2">
+                        <i data-lucide="info" class="w-4 h-4"></i> Selecciona una opción para avanzar
+                    </p>
+                    <button id="next-btn" onclick="nextQuestion()" class="hidden bg-white text-slate-900 hover:bg-slate-200 font-bold py-3 px-8 rounded-lg transition-colors flex items-center gap-2">
+                        Siguiente <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- RESULTS SCREEN -->
+            <div id="results-screen" class="hidden glass-card rounded-2xl p-10 text-center slide-in">
+                <h2 class="text-4xl font-extrabold mb-2 text-white">Reporte de Misión</h2>
+                <p class="text-slate-400 mb-8 font-mono" id="final-time-display">Tiempo invertido: 00:00</p>
+                
+                <div class="flex justify-center items-center gap-12 mb-10">
+                    <div class="flex flex-col items-center">
+                        <div class="w-24 h-24 rounded-full border-4 border-accent-emerald flex items-center justify-center mb-3 bg-emerald-900/20 shadow-[0_0_20px_rgba(16,185,129,0.3)]">
+                            <span class="text-4xl font-black text-accent-emerald" id="correct-count">0</span>
+                        </div>
+                        <span class="text-slate-300 font-bold tracking-wider uppercase text-sm">Correctas</span>
+                    </div>
+                    
+                    <div class="flex flex-col items-center">
+                        <div class="w-24 h-24 rounded-full border-4 border-accent-rose flex items-center justify-center mb-3 bg-rose-900/20 shadow-[0_0_20px_rgba(244,63,94,0.3)]">
+                            <span class="text-4xl font-black text-accent-rose" id="incorrect-count">0</span>
+                        </div>
+                        <span class="text-slate-300 font-bold tracking-wider uppercase text-sm">Incorrectas</span>
+                    </div>
+                </div>
+
+                <div class="bg-dark-card border border-dark-border rounded-xl p-6 mb-8 text-left max-h-64 overflow-y-auto" id="review-container">
+                    <h4 class="text-accent-cyan font-bold mb-4 border-b border-dark-border pb-2">Revisión de Respuestas:</h4>
+                    <!-- Feedback injected here -->
+                </div>
+
+                <button onclick="location.reload()" class="bg-dark-border hover:bg-slate-700 text-white font-bold py-3 px-8 rounded-lg transition-colors inline-flex items-center gap-2">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5"></i> Reintentar Desafío
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        // Base de Datos de Preguntas del Desafío (Diferentes al anterior)
+        const questions = [
+            {
+                question: "Un topógrafo observa la cima de un cerro con un ángulo de elevación de 30°. Si está a 100 metros de la base, ¿qué expresión calcula matemáticamente la altura del cerro?",
+                options: [
+                    "100 × Sen(30°)",
+                    "100 × Cos(30°)",
+                    "100 × Tan(30°)",
+                    "Tan(30°) / 100"
+                ],
+                correctIndex: 2,
+                explanation: "La Tangente relaciona Opuesto (altura) / Adyacente (distancia de 100m). Por ende, Altura = 100 × Tan(30°)."
+            },
+            {
+                question: "¿Qué razón trigonométrica se define estrictamente como la longitud del 'Cateto Adyacente' dividido por la 'Hipotenusa'?",
+                options: [
+                    "Seno (Sen)",
+                    "Coseno (Cos)",
+                    "Tangente (Tan)",
+                    "Secante (Sec)"
+                ],
+                correctIndex: 1,
+                explanation: "El Coseno de un ángulo siempre es la razón entre su lado adyacente y la hipotenusa."
+            },
+            {
+                question: "En un triángulo rectángulo, la hipotenusa mide 10 cm y uno de sus catetos mide 8 cm. Aplicando el Teorema de Pitágoras, ¿cuánto mide el otro cateto?",
+                options: [
+                    "2 cm",
+                    "6 cm",
+                    "12 cm",
+                    "18 cm"
+                ],
+                correctIndex: 1,
+                explanation: "Pitágoras: h² = a² + b² -> 100 = 64 + b² -> b² = 36 -> b = 6 cm."
+            },
+            {
+                question: "Si sabemos que el Sen(α) = 0.5 y la medida de la Hipotenusa del triángulo es 20 metros, ¿cuánto mide el Cateto Opuesto al ángulo α?",
+                options: [
+                    "5 metros",
+                    "10 metros",
+                    "15 metros",
+                    "40 metros"
+                ],
+                correctIndex: 1,
+                explanation: "Como Sen(α) = Opuesto / Hipotenusa, entonces 0.5 = Opuesto / 20. Multiplicando, el Opuesto es 10 metros."
+            },
+            {
+                question: "Desde lo alto de un faro de 50m de altura, se observa un barco con un ángulo de depresión de 45°. ¿A qué distancia exacta de la base del faro se encuentra el barco?",
+                options: [
+                    "25 metros",
+                    "50 metros",
+                    "75 metros",
+                    "100 metros"
+                ],
+                correctIndex: 1,
+                explanation: "Un ángulo de 45° en un triángulo rectángulo forma un triángulo isósceles (Tan 45° = 1). Por lo tanto, los catetos son iguales: la altura (50m) es igual a la distancia (50m)."
+            }
+        ];
+
+        // Estado del Desafío
+        let currentQuestionIndex = 0;
+        let selectedOption = null;
+        let userAnswers = []; // Para guardar si fue correcta o no
+        
+        // Timer Variables
+        let timerInterval;
+        let totalSeconds = 0;
+
+        // Referencias DOM
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const timerDisplay = document.getElementById('timer-display');
+        const timeText = document.getElementById('time-text');
+        
+        // Timer Logic
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function startTimer() {
+            totalSeconds = 0;
+            timerDisplay.classList.remove('hidden');
+            timerDisplay.classList.add('flex');
+            
+            timerInterval = setInterval(() => {
+                totalSeconds++;
+                timeText.innerText = formatTime(totalSeconds);
+                
+                // Efecto visual si pasan más de 2 minutos
+                if(totalSeconds > 120) {
+                    timeText.classList.add('text-accent-rose');
+                    timeText.classList.remove('text-accent-cyan');
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerDisplay.classList.add('hidden');
+            timerDisplay.classList.remove('flex');
+        }
+
+        // Flujo del Desafío
+        function startChallenge() {
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            startTimer();
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQuestionIndex];
+            const qText = document.getElementById('question-text');
+            const optionsGrid = document.getElementById('options-grid');
+            const nextBtn = document.getElementById('next-btn');
+            
+            // Reset state
+            selectedOption = null;
+            nextBtn.classList.add('hidden');
+            
+            // Animaciones de UI
+            quizScreen.classList.remove('slide-in');
+            void quizScreen.offsetWidth; // Reflow
+            quizScreen.classList.add('slide-in');
+            
+            // Actualizar Progress Bar
+            document.getElementById('question-counter').innerText = `PREGUNTA ${currentQuestionIndex + 1}/${questions.length}`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestionIndex + 1) / questions.length) * 100}%`;
+            
+            // Textos
+            qText.innerText = q.question;
+            
+            // Render Botones
+            optionsGrid.innerHTML = '';
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-card bg-dark-card text-left p-5 rounded-xl text-slate-300 font-semibold focus:outline-none flex items-center gap-4';
+                
+                // Letters A, B, C, D
+                const letter = String.fromCharCode(65 + index);
+                btn.innerHTML = `<span class="bg-dark-border text-accent-cyan w-8 h-8 flex items-center justify-center rounded font-mono font-bold">${letter}</span> <span class="flex-grow">${opt}</span>`;
+                
+                btn.onclick = () => handleSelection(index, btn);
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function handleSelection(index, btnElement) {
+            selectedOption = index;
+            
+            // Limpiar selección previa
+            const allBtns = document.querySelectorAll('.option-card');
+            allBtns.forEach(b => b.classList.remove('selected'));
+            
+            // Marcar actual
+            btnElement.classList.add('selected');
+            
+            // Mostrar botón siguiente
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            if(selectedOption === null) return;
+            
+            // Guardar registro
+            const q = questions[currentQuestionIndex];
+            userAnswers.push({
+                question: q.question,
+                isCorrect: selectedOption === q.correctIndex,
+                explanation: q.explanation
+            });
+            
+            // Avanzar
+            currentQuestionIndex++;
+            if(currentQuestionIndex < questions.length) {
+                renderQuestion();
+            } else {
+                finishChallenge();
+            }
+        }
+
+        function finishChallenge() {
+            stopTimer();
+            quizScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            
+            // Cálculos
+            const correctos = userAnswers.filter(ans => ans.isCorrect).length;
+            const incorrectos = questions.length - correctos;
+            
+            // Render Numeros
+            document.getElementById('final-time-display').innerHTML = `Tiempo Total: <span class="text-white font-bold">${formatTime(totalSeconds)}</span>`;
+            document.getElementById('correct-count').innerText = correctos;
+            document.getElementById('incorrect-count').innerText = incorrectos;
+            
+            // Render Feedback
+            const reviewContainer = document.getElementById('review-container');
+            
+            userAnswers.forEach((ans, i) => {
+                const item = document.createElement('div');
+                item.className = 'mb-4 pb-4 border-b border-dark-border last:border-0 last:mb-0 last:pb-0';
+                
+                const statusIcon = ans.isCorrect 
+                    ? `<span class="text-accent-emerald font-bold mr-2">✓</span>` 
+                    : `<span class="text-accent-rose font-bold mr-2">✗</span>`;
+                
+                const textColor = ans.isCorrect ? 'text-slate-300' : 'text-slate-500';
+                
+                item.innerHTML = `
+                    <p class="font-semibold mb-1 ${textColor}">${statusIcon} P${i+1}: ${ans.question}</p>
+                    <p class="text-sm text-accent-cyan ml-6">> ${ans.explanation}</p>
+                `;
+                reviewContainer.appendChild(item);
+            });
+        }
+    </script>
+</body>
+</html>
